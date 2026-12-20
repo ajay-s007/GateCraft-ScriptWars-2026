@@ -1,0 +1,144 @@
+# GateCraft Lite — Digital Logic Simulator
+
+GateCraft Lite is a browser-based digital logic workbench built with **Vanilla HTML, CSS and JavaScript**. The interface is retained from the supplied project. Components are DOM elements and connections are rendered in SVG; no framework or graph library is used.
+
+## Run locally
+
+1. Extract the ZIP.
+2. Open `gatecraft-lite/index.html` in a modern browser.
+3. Add a component from the left panel, or load a preset.
+4. Connect an output pin to an input pin.
+5. Use Play, Pause, Single Step and Reset to control simulation.
+
+There is no build step or package installation.
+
+## Components and interactions
+
+- Toggle Input
+- AND, OR, NOT and XOR gates
+- LED Output
+- Place components from the left panel.
+- Drag components on the fixed grid.
+- Click an output pin, then an input pin to connect them.
+- Click a wire to delete only that wire.
+- Select a component and use Delete or the inspector's Delete control.
+- HIGH (1) and LOW (0) are shown on pins, wires and LEDs.
+- Half Adder and SR-Latch presets.
+- JSON export/import and localStorage autosave.
+
+NOR is intentionally not included: the corrected SR-Latch preset is composed from two OR gates and two NOT gates, as requested.
+
+## LED output correction
+
+An LED is an input-only sink. On each simulation tick, `stepSimulation()` finds the wire connected to the LED's input pin and reads that wire's value from `previousWireStates`. The value is written to `nextOutputs` for the LED. After all components have been evaluated, the next wire snapshot is committed together. Rendering then uses the LED's output value to show HIGH (lit) or LOW (unlit).
+
+The LED is not skipped by the simulation loop. It does not drive a wire itself.
+
+## SR-Latch preset: OR + NOT
+
+The preset creates two Toggle Inputs (`S` and `R`), two OR gates, two NOT gates, and two LED outputs (`Q` and `Q̅`).
+
+The requested cross-coupled equations are:
+
+- `Q = NOT(S OR Q̅)`
+- `Q̅ = NOT(R OR Q)`
+
+The output of each NOT gate branches to its LED and to the opposite OR gate's feedback input. The LED is not used as the feedback source; it is a display sink.
+
+With these exact equations:
+- `S=1, R=0` forces `Q=0, Q̅=1`.
+- `S=0, R=1` forces `Q=1, Q̅=0`.
+- `S=0, R=0` is the hold condition after the latch has settled.
+- `S=1, R=1` is the invalid/forbidden combination for this latch equation set.
+
+The S/R labels and equations above are kept exactly as specified in the task. If the event's evaluator uses the conventional active-high NOR-latch naming where S should force Q high, swap the S and R input connections or confirm the expected convention with the organizers.
+
+## Double-buffered simulation
+
+`stepSimulation()` uses a double-buffered tick:
+
+1. `previousWireStates` snapshots every current wire signal.
+2. Every component reads its inputs only from that snapshot.
+3. Logic gate outputs and LED display values are written to `nextOutputs`, not to the current state.
+4. `nextWireStates` is built from the newly computed component outputs.
+5. The new output and wire maps are committed together after evaluation completes.
+
+No recursive `getOutput()` calls are used. Feedback circuits therefore advance by discrete ticks and cannot cause recursive call-stack overflow. A feedback signal can take more than one tick to propagate through multiple gates.
+
+### Two-tick feedback example
+
+For the SR-Latch, each OR gate reads the previous tick's feedback wire and the current stored input signal. Its corresponding NOT gate reads the previous tick's OR-to-NOT wire. The NOT outputs are then committed to the feedback wires and to the LED input wires together. On the next tick, each OR gate sees the feedback output committed during the prior tick. The evaluation order of the nodes does not let one gate see another gate's half-updated output during the same tick.
+
+## Deleting components and wires
+
+`deleteNode(id)` identifies every wire whose `from` or `to` endpoint is the selected node. It removes those wires from `state.wires`, removes each matching entry from `state.wireStates`, removes the node from `state.nodes`, deletes its entry from `state.outputs`, clears any selection or pending connection that references it, then redraws the SVG wire layer and saves the updated circuit. For a gate with three attached wires, all three are removed; unrelated wires remain untouched.
+
+`deleteWire(id)` filters only the matching wire ID from `state.wires`, deletes only that wire's signal entry, then redraws and saves.
+
+## JSON import validation and ID safety
+
+The importer checks:
+- Every component has a non-empty ID and a supported component type.
+- Component IDs are unique.
+- Every wire has a non-empty, unique wire ID.
+- Both wire endpoints refer to imported components.
+- The source is not an LED and the target is not an input component.
+- The target pin index exists and is an integer.
+- No input pin has more than one incoming wire.
+
+New IDs are generated by `uid()`. Before returning an ID, it checks the IDs of all currently imported components and wires and increments the counter until it finds an unused value. Thus arbitrary IDs in an imported JSON file cannot be reused by a newly placed component.
+
+## JSON format
+
+```json
+{
+  "format": "gatecraft-lite",
+  "version": 1,
+  "name": "Half Adder",
+  "idCounter": 7,
+  "nodes": [
+    { "id": "node-id", "type": "AND", "x": 480, "y": 420, "value": 0 }
+  ],
+  "wires": [
+    { "id": "wire-id", "from": "source-node-id", "to": "target-node-id", "input": 0 }
+  ],
+  "savedAt": "2026-12-20T10:00:00.000Z"
+}
+```
+
+## Testing checklist
+
+The following is a manual checklist. Do not treat an item as passed until it has been exercised in a browser.
+
+- [ ] Add each supported component: INPUT, AND, OR, NOT, XOR and LED.
+- [ ] Toggle an input and verify its HIGH/LOW state.
+- [ ] Connect an output to each valid input pin.
+- [ ] Verify HIGH and LOW wire colors update after stepping.
+- [ ] Verify an LED mirrors its connected input after every tick.
+- [ ] Drag a gate and confirm connected wires follow it without losing selection.
+- [ ] Delete a gate with three connected wires; confirm all three are removed.
+- [ ] Delete one wire and confirm unrelated wires remain.
+- [ ] Load the Half Adder preset and test all four input combinations.
+- [ ] Load the SR-Latch preset and test S, R and hold behavior across multiple ticks.
+- [ ] Export JSON, clear the board, and import the exported file.
+- [ ] Try malformed JSON with duplicate component IDs, duplicate wire IDs and missing endpoints; confirm import is rejected.
+- [ ] Add a new component after importing; confirm its ID is unique.
+- [ ] Reload the page and verify localStorage restoration.
+- [ ] Check the browser console for runtime errors.
+- [ ] Test the mobile layout and pin hit targets.
+
+## Deployment
+
+### GitHub Pages
+1. Create a public GitHub repository.
+2. Upload the files in this folder to the repository root (or keep the folder as the site root).
+3. Open **Settings → Pages**.
+4. Choose **Deploy from a branch**, select `main` and the appropriate root folder, then save.
+5. Use the published URL shown by GitHub Pages.
+
+### Vercel or Netlify
+Import the public GitHub repository as a static site. No build command is required; set the publish/output directory to the folder containing `index.html`.
+
+## Verification note
+
+A JavaScript syntax check and source-level consistency checks should be run on the delivered files. Browser behavior, visual responsiveness, and the manual checklist still require testing in a real browser before competition submission. Add your own screenshots or a short recording after testing the deployed version.

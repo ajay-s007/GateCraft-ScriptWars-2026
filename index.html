@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b1020">
+  <title>GateCraft — Digital Logic Workbench</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">⌁</span><div><strong>GATECRAFT</strong><small>DIGITAL LOGIC WORKBENCH</small></div></div>
+    <div class="top-meta"><span class="live-dot"></span> LOCAL SIMULATOR <span class="divider">/</span> VANILLA JS</div>
+    <div class="top-actions"><button class="btn btn-ghost" id="newCircuitBtn">New</button><button class="btn btn-primary" id="exportBtn">Export JSON ↓</button></div>
+  </header>
+
+  <main class="app-shell">
+    <aside class="sidebar">
+      <section class="side-section">
+        <div class="section-heading"><span>COMPONENTS</span><span class="muted">01—06</span></div>
+        <p class="hint">Select a component to add it to the board.</p>
+        <div class="component-grid">
+          <button class="component" data-add="INPUT"><span class="comp-icon input-icon">↯</span><b>Toggle</b><small>INPUT</small></button>
+          <button class="component" data-add="AND"><span class="comp-icon and-icon">∧</span><b>AND</b><small>2 INPUTS</small></button>
+          <button class="component" data-add="OR"><span class="comp-icon or-icon">≥1</span><b>OR</b><small>2 INPUTS</small></button>
+          <button class="component" data-add="NOT"><span class="comp-icon not-icon">¬</span><b>NOT</b><small>1 INPUT</small></button>
+          <button class="component" data-add="XOR"><span class="comp-icon xor-icon">⊕</span><b>XOR</b><small>2 INPUTS</small></button>
+          <button class="component" data-add="LED"><span class="comp-icon led-icon">●</span><b>LED</b><small>OUTPUT</small></button>
+        </div>
+      </section>
+
+      <section class="side-section">
+        <div class="section-heading"><span>PRESETS</span><span class="muted">QUICK LOAD</span></div>
+        <button class="preset-btn" id="halfAdderBtn"><span class="preset-symbol">＋</span><span><b>Half Adder</b><small>SUM + CARRY</small></span><span class="arrow">↗</span></button>
+        <button class="preset-btn" id="srLatchBtn"><span class="preset-symbol">⌁</span><span><b>SR-Latch</b><small>FEEDBACK MEMORY</small></span><span class="arrow">↗</span></button>
+      </section>
+
+      <section class="side-section">
+        <div class="section-heading"><span>BOARD TOOLS</span></div>
+        <button class="tool-btn" id="deleteBtn">⌫ <span>Delete selected</span><kbd>DEL</kbd></button>
+        <button class="tool-btn" id="clearWiresBtn">⌁ <span>Clear all wires</span></button>
+        <button class="tool-btn" id="clearBtn">▧ <span>Clear workspace</span></button>
+        <div class="tip-box"><b>WIRING TIP</b><p>Click an output pin, then click an input pin. Click a wire to remove it.</p></div>
+      </section>
+    </aside>
+
+    <section class="workspace">
+      <div class="workspace-toolbar">
+        <div><span class="eyebrow">WORKSPACE</span><strong id="boardName">Untitled Circuit</strong><span class="save-status" id="saveStatus">● SAVED LOCALLY</span></div>
+        <div class="toolbar-right"><span class="zoom-label">GRID 24PX</span><button class="icon-btn" id="fitBtn" title="Center board">⌖</button></div>
+      </div>
+      <div class="board-scroll">
+        <div class="board" id="board" aria-label="Circuit workspace">
+          <svg id="wireLayer" class="wire-layer" viewBox="0 0 1200 760" aria-label="Circuit wires"></svg>
+          <div class="empty-state" id="emptyState"><div class="empty-glyph">⌁</div><b>Your circuit starts here</b><span>Add a component from the left panel or load a preset.</span></div>
+        </div>
+      </div>
+      <div class="workspace-footer"><span><i class="key-dot high"></i> HIGH · 1</span><span><i class="key-dot low"></i> LOW · 0</span><span class="footer-spacer"></span><span id="nodeCount">0 NODES</span><span id="wireCount">0 WIRES</span></div>
+    </section>
+
+    <aside class="inspector">
+      <div class="inspector-head"><span class="eyebrow">INSPECTOR</span><span class="inspect-indicator"></span></div>
+      <div id="inspectorContent" class="inspector-content"><div class="inspect-empty"><div>◈</div><b>No selection</b><p>Select a component to inspect its state and properties.</p></div></div>
+      <div class="simulation-panel">
+        <div class="section-heading"><span>SIMULATION</span><span class="sim-state" id="simState">PAUSED</span></div>
+        <div class="sim-controls"><button class="play-btn" id="playBtn">▶</button><button class="step-btn" id="stepBtn">▸ STEP</button><button class="step-btn" id="resetBtn">↺ RESET</button></div>
+        <label class="speed-label" for="speedRange"><span>TICK SPEED</span><b id="speedValue">2 ticks/s</b></label>
+        <input type="range" id="speedRange" min="1" max="12" value="2">
+        <div class="tick-readout"><span>TICK COUNT</span><strong id="tickCount">0000</strong></div>
+      </div>
+      <div class="data-panel">
+        <div class="section-heading"><span>PROJECT DATA</span></div>
+        <div class="data-row"><span>Components</span><b id="dataNodes">0</b></div>
+        <div class="data-row"><span>Connections</span><b id="dataWires">0</b></div>
+        <div class="data-row"><span>Autosave</span><b class="green">ON</b></div>
+        <label class="import-label" for="importFile">↑ IMPORT JSON</label><input id="importFile" type="file" accept=".json,application/json" hidden>
+      </div>
+    </aside>
+  </main>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="script.js"></script>
+</body>
+</html>
