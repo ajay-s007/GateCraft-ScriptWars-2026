@@ -1,144 +1,193 @@
-# GateCraft Lite — Digital Logic Simulator
+## GateCraft Lite – Digital Logic Simulator
 
-GateCraft Lite is a browser-based digital logic workbench built with **Vanilla HTML, CSS and JavaScript**. The interface is retained from the supplied project. Components are DOM elements and connections are rendered in SVG; no framework or graph library is used.
+A browser-based digital logic simulator built using Vanilla HTML, CSS, and JavaScript.
 
-## Run locally
+Create digital circuits, connect logic gates, simulate signals, and test feedback circuits through an interactive fixed-grid workspace.
 
-1. Extract the ZIP.
-2. Open `gatecraft-lite/index.html` in a modern browser.
-3. Add a component from the left panel, or load a preset.
-4. Connect an output pin to an input pin.
-5. Use Play, Pause, Single Step and Reset to control simulation.
+## Live Demo
 
-There is no build step or package installation.
+Live Website: https://gatecraft-scriptwars-2026.vercel.app
 
-## Components and interactions
+GitHub Repository: https://github.com/ajay-s007/GateCraft-ScriptWars-2026
 
-- Toggle Input
-- AND, OR, NOT and XOR gates
-- LED Output
-- Place components from the left panel.
-- Drag components on the fixed grid.
-- Click an output pin, then an input pin to connect them.
-- Click a wire to delete only that wire.
-- Select a component and use Delete or the inspector's Delete control.
-- HIGH (1) and LOW (0) are shown on pins, wires and LEDs.
-- Half Adder and SR-Latch presets.
-- JSON export/import and localStorage autosave.
+Open the live demo to build and simulate digital logic circuits directly in your browser. No installation required.
 
-NOR is intentionally not included: the corrected SR-Latch preset is composed from two OR gates and two NOT gates, as requested.
+## Features
 
-## LED output correction
+- Interactive fixed-grid circuit workspace.
+- Add, move, select, and delete components.
+- Toggle Input with HIGH (1) and LOW (0) states.
+- AND, OR, NOT, and XOR logic gates.
+- LED Output with visual signal indicators.
+- SVG-based wire connections.
+- Connect output pins to input pins.
+- Delete individual wires.
+- Play, Pause, Single Step, and Reset simulation controls.
+- Configurable simulation tick speed.
+- Double-buffered simulation for feedback circuits.
+- Half Adder preset.
+- SR-Latch preset using OR and NOT gates.
+- JSON circuit export and import.
+- Automatic circuit saving using localStorage.
+- Responsive interface for desktop and mobile browsers.
 
-An LED is an input-only sink. On each simulation tick, `stepSimulation()` finds the wire connected to the LED's input pin and reads that wire's value from `previousWireStates`. The value is written to `nextOutputs` for the LED. After all components have been evaluated, the next wire snapshot is committed together. Rendering then uses the LED's output value to show HIGH (lit) or LOW (unlit).
+## Supported Components
 
-The LED is not skipped by the simulation loop. It does not drive a wire itself.
+Component| Function
+Toggle Input| Generates HIGH / LOW signals
+AND| Outputs HIGH when both inputs are HIGH
+OR| Outputs HIGH when at least one input is HIGH
+NOT| Inverts the input signal
+XOR| Outputs HIGH when inputs differ
+LED Output| Displays the connected signal
 
-## SR-Latch preset: OR + NOT
+## How to Use
 
-The preset creates two Toggle Inputs (`S` and `R`), two OR gates, two NOT gates, and two LED outputs (`Q` and `Q̅`).
+1. Open the Live Demo.
+2. Add components from the component panel.
+3. Drag components into the workspace.
+4. Click an output pin and then an input pin to create a wire.
+5. Toggle inputs to change signal states.
+6. Use Single Step to evaluate one simulation tick.
+7. Use Play and Pause to control continuous simulation.
+8. Export or import circuits as JSON files.
 
-The requested cross-coupled equations are:
+## Preset Circuits
 
-- `Q = NOT(S OR Q̅)`
-- `Q̅ = NOT(R OR Q)`
+Half Adder
 
-The output of each NOT gate branches to its LED and to the opposite OR gate's feedback input. The LED is not used as the feedback source; it is a display sink.
+The Half Adder demonstrates binary addition using logic gates.
 
-With these exact equations:
-- `S=1, R=0` forces `Q=0, Q̅=1`.
-- `S=0, R=1` forces `Q=1, Q̅=0`.
-- `S=0, R=0` is the hold condition after the latch has settled.
-- `S=1, R=1` is the invalid/forbidden combination for this latch equation set.
+- Sum = A XOR B
+- Carry = A AND B
 
-The S/R labels and equations above are kept exactly as specified in the task. If the event's evaluator uses the conventional active-high NOR-latch naming where S should force Q high, swap the S and R input connections or confirm the expected convention with the organizers.
+A| B| Sum| Carry
+0| 0| 0| 0
+0| 1| 1| 0
+1| 0| 1| 0
+1| 1| 0| 1
 
-## Double-buffered simulation
+SR-Latch
 
-`stepSimulation()` uses a double-buffered tick:
+The SR-Latch preset uses two OR gates and two NOT gates with cross-coupled feedback.
 
-1. `previousWireStates` snapshots every current wire signal.
-2. Every component reads its inputs only from that snapshot.
-3. Logic gate outputs and LED display values are written to `nextOutputs`, not to the current state.
-4. `nextWireStates` is built from the newly computed component outputs.
-5. The new output and wire maps are committed together after evaluation completes.
+Equations:
 
-No recursive `getOutput()` calls are used. Feedback circuits therefore advance by discrete ticks and cannot cause recursive call-stack overflow. A feedback signal can take more than one tick to propagate through multiple gates.
+- Q = NOT(S OR Q̅)
+- Q̅ = NOT(R OR Q)
 
-### Two-tick feedback example
+The circuit demonstrates feedback behavior and state retention across simulation ticks.
 
-For the SR-Latch, each OR gate reads the previous tick's feedback wire and the current stored input signal. Its corresponding NOT gate reads the previous tick's OR-to-NOT wire. The NOT outputs are then committed to the feedback wires and to the LED input wires together. On the next tick, each OR gate sees the feedback output committed during the prior tick. The evaluation order of the nodes does not let one gate see another gate's half-updated output during the same tick.
+For these equations:
 
-## Deleting components and wires
+- S=1, R=0 forces Q=0, Q̅=1.
+- S=0, R=1 forces Q=1, Q̅=0.
+- S=0, R=0 is the hold condition after settling.
+- S=1, R=1 is the invalid combination.
 
-`deleteNode(id)` identifies every wire whose `from` or `to` endpoint is the selected node. It removes those wires from `state.wires`, removes each matching entry from `state.wireStates`, removes the node from `state.nodes`, deletes its entry from `state.outputs`, clears any selection or pending connection that references it, then redraws the SVG wire layer and saves the updated circuit. For a gate with three attached wires, all three are removed; unrelated wires remain untouched.
+## Double-Buffered Simulation
 
-`deleteWire(id)` filters only the matching wire ID from `state.wires`, deletes only that wire's signal entry, then redraws and saves.
+The simulator uses a double-buffered tick evaluation model.
 
-## JSON import validation and ID safety
+1. Current wire signals are copied into a previous-state snapshot.
+2. Every component reads inputs from the same previous-state snapshot.
+3. New gate and LED outputs are written into a separate next-state map.
+4. New wire signals are calculated from the next outputs.
+5. The new outputs and wire states are committed together.
 
-The importer checks:
-- Every component has a non-empty ID and a supported component type.
-- Component IDs are unique.
-- Every wire has a non-empty, unique wire ID.
-- Both wire endpoints refer to imported components.
-- The source is not an LED and the target is not an input component.
-- The target pin index exists and is an integer.
-- No input pin has more than one incoming wire.
+This prevents components from reading partially updated signals during the same tick and supports feedback circuits without recursive output evaluation.
 
-New IDs are generated by `uid()`. Before returning an ID, it checks the IDs of all currently imported components and wires and increments the counter until it finds an unused value. Thus arbitrary IDs in an imported JSON file cannot be reused by a newly placed component.
+## LED Signal Evaluation
 
-## JSON format
+LED Output acts as an input-only display component.
 
-```json
-{
-  "format": "gatecraft-lite",
-  "version": 1,
-  "name": "Half Adder",
-  "idCounter": 7,
-  "nodes": [
-    { "id": "node-id", "type": "AND", "x": 480, "y": 420, "value": 0 }
-  ],
-  "wires": [
-    { "id": "wire-id", "from": "source-node-id", "to": "target-node-id", "input": 0 }
-  ],
-  "savedAt": "2026-12-20T10:00:00.000Z"
-}
-```
+On each simulation tick, the LED reads the connected input wire from "previousWireStates" and updates its displayed HIGH or LOW state through "nextOutputs".
 
-## Testing checklist
+The LED does not drive another wire.
 
-The following is a manual checklist. Do not treat an item as passed until it has been exercised in a browser.
+## Component and Wire Deletion
 
-- [ ] Add each supported component: INPUT, AND, OR, NOT, XOR and LED.
-- [ ] Toggle an input and verify its HIGH/LOW state.
-- [ ] Connect an output to each valid input pin.
-- [ ] Verify HIGH and LOW wire colors update after stepping.
-- [ ] Verify an LED mirrors its connected input after every tick.
-- [ ] Drag a gate and confirm connected wires follow it without losing selection.
-- [ ] Delete a gate with three connected wires; confirm all three are removed.
-- [ ] Delete one wire and confirm unrelated wires remain.
-- [ ] Load the Half Adder preset and test all four input combinations.
-- [ ] Load the SR-Latch preset and test S, R and hold behavior across multiple ticks.
-- [ ] Export JSON, clear the board, and import the exported file.
-- [ ] Try malformed JSON with duplicate component IDs, duplicate wire IDs and missing endpoints; confirm import is rejected.
-- [ ] Add a new component after importing; confirm its ID is unique.
-- [ ] Reload the page and verify localStorage restoration.
-- [ ] Check the browser console for runtime errors.
-- [ ] Test the mobile layout and pin hit targets.
+When a component is deleted:
+
+- All wires connected to that component are identified.
+- Connected wires are removed from the circuit state.
+- Associated wire signal entries are deleted.
+- The component output and selection references are cleared.
+- The workspace and saved circuit are updated.
+
+Individual wires can also be deleted without affecting unrelated connections.
+
+## JSON Import and Export
+
+The project supports exporting and importing circuit configurations as JSON files.
+
+Import validation checks:
+
+- Component IDs are present and unique.
+- Component types are supported.
+- Wire IDs are present and unique.
+- Wire endpoints reference valid components.
+- Input pin indexes are valid.
+- Invalid connections are rejected.
+- New component and wire IDs avoid existing IDs.
+
+## Automatic Saving
+
+The circuit state is stored in browser localStorage.
+
+Previously saved circuits can be restored after refreshing the browser.
+
+## Technologies Used
+
+- HTML5
+- CSS3
+- Vanilla JavaScript
+- SVG
+- DOM API
+- localStorage
+- JSON
+- Browser Events
+
+No frontend framework or external graph library is required.
+
+## Screenshots
+
+![GateCraft Main](Screenshot_20261220_174245.jpg)
+
+![GateCraft Circuit](Screenshot_20261220_174703.jpg)
+
+![Half Adder](Screenshot_20261220_174711.jpg)
+
+![SR Latch](Screenshot_20261220_184336.jpg)
+
+![Simulation](Screenshot_20261220_184351.jpg)
+
+![JSON Export](Screenshot_20261220_184402.jpg)
+
+![Final Testing](Screenshot_20261220_185102.jpg)
+
+## Testing Checklist
+
+The following features should be verified in the deployed browser application:
+
+- Component creation and placement.
+- Gate input and output connections.
+- HIGH and LOW signal propagation.
+- LED output behavior.
+- Component dragging and deletion.
+- Individual wire deletion.
+- Half Adder truth table.
+- SR-Latch feedback behavior.
+- Play, Pause, Single Step, and Reset.
+- Tick speed controls.
+- JSON export and import.
+- localStorage persistence.
+- Browser console errors and responsive layout.
 
 ## Deployment
 
-### GitHub Pages
-1. Create a public GitHub repository.
-2. Upload the files in this folder to the repository root (or keep the folder as the site root).
-3. Open **Settings → Pages**.
-4. Choose **Deploy from a branch**, select `main` and the appropriate root folder, then save.
-5. Use the published URL shown by GitHub Pages.
+The application is deployed using Vercel and connected to the public GitHub repository.
 
-### Vercel or Netlify
-Import the public GitHub repository as a static site. No build command is required; set the publish/output directory to the folder containing `index.html`.
+Live Demo: https://gatecraft-scriptwars-2026.vercel.app
 
-## Verification note
-
-A JavaScript syntax check and source-level consistency checks should be run on the delivered files. Browser behavior, visual responsiveness, and the manual checklist still require testing in a real browser before competition submission. Add your own screenshots or a short recording after testing the deployed version.
+No build command or package installation is required for this static HTML project.
